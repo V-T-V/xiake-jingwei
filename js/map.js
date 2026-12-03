@@ -111,8 +111,13 @@ const XKMAP = (() => {
     if (t && t.path.length > 1 && opt.fly !== false) {
       /* 聚焦让位：取景随后必开面板（reader.open / showDetail 皆先 select 后开面板），整条游线让进未被遮挡区 */
       const i = viewInsets(true);
+      /* 开程时（reader.open：select 之后同一拍内 gotoDay → markDay 发日飞行）取景不动画。fitBounds 的动画是 CSS 缩放，
+         下一帧才启动，markDay 的 map.stop() 停不掉它——半截并入日飞行；取景差 ≤1 级才走动画，差更大本就是瞬时跳转，
+         所以短游程才有此弊。即时取景无动画可打断：首帧即日飞行的起点，这一跳用户看不到；
+         日飞行「至少取到整程一级」的口径（max(取景级, 7)）不变。首日无锚点则没有日飞行，照旧动画取景 */
+      const d0 = opt.day != null ? t.days[opt.day] : null;
       map.fitBounds(L.latLngBounds(t.path).pad(.25), {
-        animate: true, duration: 1.1,
+        animate: !(d0 && d0.anchor), duration: 1.1,
         paddingTopLeft: [i.l, i.t], paddingBottomRight: [i.r, i.b],
       });
     }

@@ -14,6 +14,7 @@ const XKMAP = (() => {
   let onDayClick = null;
 
   function init() {
+    if (map) return;                      // 幂等：断言页手动装配与 app 启动各调一次，二次即抛「Map container is already initialized」
     map = L.map("map", {
       attributionControl: false, zoomControl: true,
       center: [27.5, 113.5], zoom: 5,

@@ -16,7 +16,7 @@ const XKREADER = (() => {
     if (ensureRead._p && ensureRead._p.num === num) return ensureRead._p.p;
     const p = new Promise((ok, bad) => {
       const s = document.createElement("script");
-      s.src = `${BASE}data/read/${num}.js?v=17`;
+      s.src = `${BASE}data/read/${num}.js?v=18`;
       s.onload = ok;
       s.onerror = () => bad(new Error(`read/${num}.js 加载失败`));
       document.head.appendChild(s);
@@ -45,6 +45,7 @@ const XKREADER = (() => {
     renderBody(t);
     document.getElementById("panel").classList.add("open");
     document.getElementById("readerbar").classList.remove("hidden");
+    reopen = true;                                 // 新开一程：首次定位一律即时到位
     gotoDay(day, true);
     XKAPP.writeHash(id, curDay);
   }
@@ -131,21 +132,37 @@ const XKREADER = (() => {
     const blocks = dayBlocks();
     if (!blocks.length) return;
     i = Math.max(0, Math.min(i, blocks.length - 1));
+    const prev = curDay;
     curDay = i;
     blocks.forEach((b, k) => b.classList.toggle("cur", k === i));
     const my = ++jumpSeq;                         // 作废此前在途判定与收尾回调
     detachFollow();
-    blocks[i].scrollIntoView({ block: "start", behavior: "smooth" });
-    waitForScrollEnd(() => {
-      if (my !== jumpSeq) return;                 // 已有更新跳转/open——由它收尾
-      attachFollow();
-      confirmDay(t, i);                           // 收尾手动钉日号，不再按视口猜
-    });
+    /* 长程跳（新开一程/书签/深链/跨多日）即时到位：长途平滑滚动在途可达秒级，900ms 兜底一过，
+       跟随就按中途视口判读，日号先漂到邻近日（v17 亲验：书签回到 d30 先落 29）；近邻翻日（≤3 日）仍平滑 */
+    const far = reopen || prev < 0 || Math.abs(i - prev) > 3;
+    reopen = false;
+    if (far) {
+      blocks[i].scrollIntoView({ block: "start", behavior: "auto" });
+      landed(my, t, i);
+    } else {
+      blocks[i].scrollIntoView({ block: "start", behavior: "smooth" });
+      waitForScrollEnd(() => landed(my, t, i));
+    }
     if (fly !== false) XKMAP.markDay(t, i, true);
     else XKMAP.markDay(t, i, false);
     updateProg(t, i, blocks.length);
     XKAPP.writeHash(curId, i);
     if (typeof XKBM !== "undefined") XKBM.updateStar();   // 书签☆随日同步（守卫：核心不硬赖特性）
+  }
+
+  /* 跳转收尾：重挂跟随、钉日号，并记下落位锚（目标块相对滚动容器的位置） */
+  let anchor = null, reopen = false;
+  function landed(my, t, i) {
+    if (my !== jumpSeq) return;                   // 已有更新跳转/open——由它收尾
+    attachFollow();
+    confirmDay(t, i);
+    const b = dayBlocks()[i];
+    anchor = b ? { i, top: b.getBoundingClientRect().top - pbody().getBoundingClientRect().top } : null;
   }
 
   /* 跳转收尾确认：滚动动画完成后再钉一次高亮/进度/深链（幂等） */
@@ -174,9 +191,22 @@ const XKREADER = (() => {
       scrollTimer = null;
       if (!followOn) return;                      // 跳转在途——旧视口判定作废
       const host = pbody();
-      const line = host.getBoundingClientRect().top + 90;
-      let best = 0;
-      dayBlocks().forEach((b, k) => { if (b.getBoundingClientRect().top <= line) best = k; });
+      const htop = host.getBoundingClientRect().top;
+      const blocks = dayBlocks();
+      /* 落位锚：视口没离开跳转落位处（锚块位置与落位时相差 <40px）就维持/复位跳转目标，不按视口重判——
+         否则短日块下「顶 +90px」判读线会越过目标落到后一两日（v17 亲验：跳 d10 终值漂 12）；
+         长途平滑滚动途中兜底先到时，也可在收尾后把日号复位 */
+      let best = null;
+      if (anchor && blocks[anchor.i]) {
+        const d = blocks[anchor.i].getBoundingClientRect().top - htop - anchor.top;
+        if (Math.abs(d) < 40) best = anchor.i;
+        else anchor = null;
+      }
+      if (best == null) {
+        const line = htop + 90;
+        best = 0;
+        blocks.forEach((b, k) => { if (b.getBoundingClientRect().top <= line) best = k; });
+      }
       if (best !== curDay) {
         curDay = best;
         dayBlocks().forEach((b, k) => b.classList.toggle("cur", k === best));

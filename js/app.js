@@ -21,7 +21,8 @@ const XKAPP = (() => {
     bindUI();
     document.querySelector("#boot .go").addEventListener("click", () => {
       document.getElementById("boot").classList.add("off");
-      setTimeout(() => document.getElementById("boot").remove(), 700);
+      /* 700ms 内再点（双击/脚本轮询）会重复排定时器，首次移除后其余取到 null 即抛 TypeError——加守卫 */
+      setTimeout(() => { const b = document.getElementById("boot"); if (b) b.remove(); }, 700);
     });
     document.getElementById("bookstat").textContent =
       `${XXK.meta.pieces} 程 · ${XXK.meta.days} 日 · ${XXK.meta.kmTotal.toLocaleString()} km`;
@@ -36,19 +37,22 @@ const XKAPP = (() => {
   }
 
   function bindUI() {
+    /* 元素缺席即跳过绑定（容错装配）：断言页只带部分 DOM 也会触发 app.js 的 boot，
+       缺元素时整段 boot 中断——此前被 init 的「Map container is already initialized」挡在前面没暴露 */
+    const on = (id, fn) => { const e = document.getElementById(id); if (e) e.addEventListener("click", fn); };
     document.querySelectorAll("#modes .mode").forEach(b =>
       b.addEventListener("click", () => act(b.dataset.mode)));
-    document.getElementById("pclose").addEventListener("click", closePanel);
-    document.getElementById("wanderlink").addEventListener("click", () => {
+    on("pclose", closePanel);
+    on("wanderlink", () => {
       const ts = XXK.trips.filter(t => t.path.length > 2);
       openTrip(ts[Math.floor(Math.random() * ts.length)].id, true);
     });
-    document.getElementById("statslink").addEventListener("click", () => XKSTATS.open());
-    document.getElementById("tdlink").addEventListener("click", () => {
-      location.href = "3d.html?v=17";
+    on("statslink", () => XKSTATS.open());
+    on("tdlink", () => {
+      location.href = "3d.html?v=18";
     });
-    document.getElementById("rtts").addEventListener("click", () => XKREADER.ttsToggle());
-    document.getElementById("rbm").addEventListener("click", () => {
+    on("rtts", () => XKREADER.ttsToggle());
+    on("rbm", () => {
       if (!XKREADER.current) return;
       const t = XXK.trips.find(x => x.id === XKREADER.current);
       const d = t.days[XKREADER.day] || {};
@@ -60,7 +64,7 @@ const XKAPP = (() => {
       XKBM.updateStar();
       XKBM.updateBadge();
     });
-    document.getElementById("bmlink").addEventListener("click", () => XKBM.openPanel());
+    on("bmlink", () => XKBM.openPanel());
     XKBM.updateBadge();
     const nightBtn = document.getElementById("nightlink");
     const nightApply = on => {
@@ -71,9 +75,9 @@ const XKAPP = (() => {
     nightBtn.addEventListener("click", () =>
       nightApply(!document.body.classList.contains("night")));
     try { if (localStorage.getItem("xxkNight")) nightApply(true); } catch (e) {}
-    document.getElementById("rprev").addEventListener("click", () =>
+    on("rprev", () =>
       XKREADER.gotoDay(Math.max(0, XKREADER.day - 1), true));
-    document.getElementById("rnext").addEventListener("click", () =>
+    on("rnext", () =>
       XKREADER.gotoDay(XKREADER.day + 1, true));
     window.addEventListener("keydown", e => {
       if (e.key === "Escape") closePanel();

@@ -49,7 +49,7 @@ const XKAPP = (() => {
     });
     on("statslink", () => XKSTATS.open());
     on("tdlink", () => {
-      location.href = "3d.html?v=18";
+      location.href = "3d.html?v=19";
     });
     on("rtts", () => XKREADER.ttsToggle());
     on("rbm", () => {

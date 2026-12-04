@@ -3,7 +3,7 @@
                        TILES 瓦片限额存（stale-while-revalidate）
    VERSION 与 index.html 的 ?v 同步递增（当前 v1）。 */
 
-const VERSION = "v20";
+const VERSION = "v21";
 const SHELL = `xxk-${VERSION}-shell`;
 const TEXTS = `xxk-${VERSION}-texts`;
 const TILES = `xxk-${VERSION}-tiles`;
@@ -11,15 +11,15 @@ const TILE_CAP = 1200;
 
 const SHELL_FILES = [
   "./", "./index.html", "./3d.html", "./manifest.json",
-  "./css/main.css?v=20",
+  "./css/main.css?v=21",
   "./vendor/leaflet.js", "./vendor/leaflet.css",
-  "./vendor/maplibre-gl.js?v=20", "./vendor/maplibre-gl.css?v=20",
-  "./data/trip_data.js?v=20", "./data/stats.js?v=20", "./data/xref_fy.js?v=20", "./data/xref_sjz.js?v=20",
+  "./vendor/maplibre-gl.js?v=21", "./vendor/maplibre-gl.css?v=21",
+  "./data/trip_data.js?v=21", "./data/stats.js?v=21", "./data/xref_fy.js?v=21", "./data/xref_sjz.js?v=21",
   "./icons/icon-192.png", "./icons/icon-512.png",
-  "./js/config.js?v=20", "./js/map.js?v=20", "./js/tripnav.js?v=20",
-  "./js/reader.js?v=20", "./js/search.js?v=20",
-  "./js/stats.js?v=20", "./js/bookmarks.js?v=20", "./js/xref.js?v=20", "./js/xrefsjz.js?v=20",
-  "./js/app.js?v=20", "./js/ftworker.js",
+  "./js/config.js?v=21", "./js/map.js?v=21", "./js/tripnav.js?v=21",
+  "./js/reader.js?v=21", "./js/search.js?v=21",
+  "./js/stats.js?v=21", "./js/bookmarks.js?v=21", "./js/xref.js?v=21", "./js/xrefsjz.js?v=21",
+  "./js/app.js?v=21", "./js/ftworker.js",
 ];
 
 self.addEventListener("install", e => {
